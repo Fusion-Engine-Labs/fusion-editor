@@ -1,5 +1,6 @@
 const builtin = @import("builtin");
 const std = @import("std");
+const zimp = @import("zimp");
 
 const EditorApplication = @import("editor/application.zig");
 const ConsoleLog = @import("editor/console_log.zig");
@@ -41,7 +42,11 @@ pub fn main(init: std.process.Init) !void {
         return;
     }
 
-    var editor_application = EditorApplication.init(init.gpa, init.io, project_root, options.asset_source) catch |err| {
+    // ZIMP_SLANGC and ZIMP_SPIRV_CROSS, as for `zimp cook`. The settings
+    // borrow `init.environ_map`, which lives until exit.
+    const shader_tools = zimp.ShaderToolchain.Settings.fromEnviron(init.environ_map);
+
+    var editor_application = EditorApplication.init(init.gpa, init.io, project_root, options.asset_source, shader_tools) catch |err| {
         log.err("Failed to initialize editor: {}", .{err});
         return;
     };

@@ -1,5 +1,6 @@
 const native_ui = @import("zGUI_native");
 const fusion = @import("fusion_runtime");
+const zimp = @import("zimp");
 const ui = @import("zGUI");
 const std = @import("std");
 
@@ -28,9 +29,18 @@ io: std.Io,
 allocator: std.mem.Allocator,
 /// Kept when switching projects.
 asset_source: fusion.AssetSource,
+/// Shader tool settings from the environment, borrowed from the process
+/// environment. Kept when switching projects.
+shader_tools: zimp.ShaderToolchain.Settings,
 
-pub fn init(allocator: std.mem.Allocator, io: std.Io, root_path: []const u8, asset_source: fusion.AssetSource) !EditorApplication {
-    var project = try ProjectState.init(allocator, io, root_path, asset_source);
+pub fn init(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    root_path: []const u8,
+    asset_source: fusion.AssetSource,
+    shader_tools: zimp.ShaderToolchain.Settings,
+) !EditorApplication {
+    var project = try ProjectState.init(allocator, io, root_path, asset_source, shader_tools);
     errdefer project.deinit(allocator, io);
 
     const App = fusion.Application(Game.definition);
@@ -52,6 +62,7 @@ pub fn init(allocator: std.mem.Allocator, io: std.Io, root_path: []const u8, ass
         .io = io,
         .allocator = allocator,
         .asset_source = asset_source,
+        .shader_tools = shader_tools,
     };
 }
 
@@ -229,7 +240,7 @@ fn switchProject(
     // Nothing of the current project may keep running game code or building.
     editor_context.sceneController().shutdownPlay();
 
-    var next_project = try ProjectState.init(self.allocator, self.io, root_path, self.asset_source);
+    var next_project = try ProjectState.init(self.allocator, self.io, root_path, self.asset_source, self.shader_tools);
     errdefer next_project.deinit(self.allocator, self.io);
 
     const next_runtime = try Runtime.init(self.allocator, self.io, next_project.project);
